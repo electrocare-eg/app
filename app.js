@@ -204,9 +204,19 @@ function parseWhen(v) {
   if (!s) return null;
   var m, d;
   m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
-  if (m) { d = new Date(+m[1], +m[2] - 1, +m[3]); return isNaN(d) ? null : d; }
+  if (m) {
+    d = new Date(+m[1], +m[2] - 1, +m[3]);
+    var t2 = s.match(/(\d{1,2}):(\d{2})/);
+    if (t2) d.setHours(+t2[1], +t2[2], 0, 0);
+    return isNaN(d) ? null : d;
+  }
   m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
-  if (m) { d = new Date(+m[3], +m[2] - 1, +m[1]); return isNaN(d) ? null : d; }
+  if (m) {
+    d = new Date(+m[3], +m[2] - 1, +m[1]);
+    var t = s.match(/(\d{1,2}):(\d{2})/);
+    if (t) d.setHours(+t[1], +t[2], 0, 0);
+    return isNaN(d) ? null : d;
+  }
   d = new Date(s);
   return isNaN(d) ? null : d;
 }
@@ -343,7 +353,8 @@ function renderList() {
   var el = $('#list');
   $('#empty').hidden = list.length > 0;
   el.innerHTML = list.map(function (b, i) {
-    var area = [b.city, b.village].filter(Boolean).join(' — ');
+    var area = (b.city && b.village && b.city === b.village) ? b.city
+      : [b.city, b.village].filter(Boolean).join(' — ');
     var moneyTag = b.remaining > 0 ? '<span style="color:var(--warn)">متبقي ' + money(b.remaining) + '</span>' : '';
     return '<button class="card" data-i="' + S.bookings.indexOf(b) + '">' +
       '<div class="card-h"><span class="card-n">' + esc(b.name || 'من غير اسم') + '</span>' +
@@ -710,8 +721,8 @@ function boot() {
   if (S.demo) {
     S.bookings = normalizeRows(demoData());
     render();
-    document.body.insertAdjacentHTML('afterbegin',
-      '<div style="position:fixed;top:0;left:0;right:0;z-index:300;background:#FFC24B;color:#080F1B;text-align:center;font-size:12px;font-weight:700;padding:2px">بيانات تجريبية</div>');
+    document.body.insertAdjacentHTML('beforeend',
+      '<div style="position:fixed;bottom:calc(64px + env(safe-area-inset-bottom));left:12px;z-index:300;background:#FFC24B;color:#080F1B;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;opacity:.9">بيانات تجريبية</div>');
   } else {
     var c = loadCache();
     if (c) { S.bookings = c.bookings; render(); }
