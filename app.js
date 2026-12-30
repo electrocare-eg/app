@@ -50,6 +50,13 @@ function money(v) {
 }
 
 var toastT = null;
+function setOffline(on, msg) {
+  var bar = $('#offlineBar');
+  if (!bar) return;
+  bar.hidden = !on;
+  if (on && msg) $('#offlineMsg').textContent = msg;
+}
+
 function toast(msg, isErr) {
   var t = $('#toast');
   t.textContent = msg;
@@ -257,6 +264,7 @@ function loadCache() {
   } catch (e) { return null; }
 }
 function saveCache() {
+  if (S.demo) return;
   try {
     localStorage.setItem(CFG.CACHE_KEY, JSON.stringify({
       at: Date.now(), bookings: S.bookings
@@ -292,20 +300,26 @@ function refresh(manual) {
   return fetchBookings().then(function (list) {
     S.bookings = list;
     S.offline = false;
+    setOffline(false);
     saveCache();
     render();
-    if (manual) toast('اتحدّث — ' + arNum(list.length) + ' حجز');
+    if (manual) toast(list.length ? 'اتحدّث — ' + arNum(list.length) + ' حجز' : 'مفيش حجوزات لحد دلوقتي');
   }).catch(function (e) {
-    var msg = e.message || 'مش قادر أوصل للسيرفر';
+    var msg = String(e && e.message || '');
     if (/unauthori|unauthorized|token/i.test(msg)) {
       S.loading = false;
       $('#refreshBtn').classList.remove('spin');
+      setOffline(false);
       showGate('الكود مش مقبول. الصق الكود تاني، أو اطلبه من إلكتروكير.');
       return;
     }
+    var netErr = !navigator.onLine || /failed to fetch|networkerror|load failed|offline|fetch/i.test(msg);
     S.offline = true;
     render();
-    toast(msg, true);
+    setOffline(true, netErr
+      ? 'مفيش نت دلوقتي. اللي تحت ده آخر نسخة محفوظة على الموبايل.'
+      : 'مش قادر أوصل للسيرفر (' + msg + '). جرّب تاني.');
+    toast(netErr ? 'مفيش نت — جرّب تاني' : 'مشكلة في الاتصال بالسيرفر', true);
   }).then(function () {
     S.loading = false;
     $('#refreshBtn').classList.remove('spin');
@@ -730,6 +744,10 @@ function boot() {
   }
 
   $('#refreshBtn').onclick = function () { refresh(true); };
+  var rt = $('#offlineRetry');
+  if (rt) rt.onclick = function () { refresh(true); };
+  window.addEventListener('online', function () { refresh(false); });
+  window.addEventListener('offline', function () { setOffline(true, 'مفيش نت دلوقتي. اللي تحت ده آخر نسخة محفوظة على الموبايل.'); });
   $('#q').addEventListener('input', function () { S.q = this.value; renderList(); });
   $('#filters').addEventListener('click', function (e) {
     var c = e.target.closest('.chip');
