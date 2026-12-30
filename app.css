@@ -129,7 +129,7 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
 .tab.on{color:var(--acc)}
 
 /* ---------- toast ---------- */
-.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);
+.toast{position:fixed;left:50%;bottom:calc(182px + env(safe-area-inset-bottom));transform:translateX(-50%);
   background:#1d2c42;color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;z-index:200;
   box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:88vw;text-align:center;border:1px solid var(--line)}
 .toast.err{background:#3a1b22;border-color:rgba(255,107,107,.35);color:#ffd7d7}
