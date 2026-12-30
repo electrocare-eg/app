@@ -5,7 +5,7 @@
    ============================================================ */
 
 var CFG = {
-  ENDPOINT: 'https://script.google.com/macros/s/AKfycbx6aQuQCaB5zUWDvLP5rVV_6Bs26sAQL5fNi2sWLg8fe2occIVeFy1jv-we7duoBA_r_Q/exec',
+  ENDPOINT: 'https://script.google.com/macros/s/AKfycbxvVUxpAIACrZx-EJHG8XtN8PFAfvLeFW02u99NnBwCNvRh8obVp8-Zm1JNmG9AH2Uw/exec',
   TOKEN_KEY: 'ec_app_token',
   CACHE_KEY: 'ec_app_cache_v1',
   STATUSES: ['جديد', 'رايح', 'اتصلح', 'مستلم']
@@ -13,8 +13,8 @@ var CFG = {
 
 /* عقد الكتابة: الحجز بيتحدد بـ«كود الطلب»، والأعمدة المسموح تعديلها هي أعمدة الشغل بس */
 var WRITE = {
-  action: 'update',
-  idField: 'order_code',
+  action: 'updateBooking',
+  idField: 'value',
   fieldsField: 'fields',
   allowed: ['الحالة', 'تاريخ المعاينة', 'نتيجة المعاينة', 'المقايسة (القطع والشغل)',
             'سعر المقايسة', 'المبلغ المدفوع', 'ملاحظات الشغل', 'تاريخ التنفيذ', 'حالة المقايسة']
@@ -530,6 +530,10 @@ function savePatch(b, patch) {
     var j = {};
     try { j = JSON.parse(s) || {}; } catch (e) {}
     if (j.ok === false || j.error) throw new Error(j.error || 'الحفظ اترفض');
+    if (j.rejected && j.rejected.length) {
+      throw new Error('الشيت رفض: ' + j.rejected.join('، '));
+    }
+    if (Array.isArray(j.applied) && j.applied.length === 0) throw new Error('مفيش حقل اتكتب على الشيت');
     return j;
   });
 }
