@@ -11,6 +11,15 @@ var CFG = {
   STATUSES: ['جديد', 'رايح', 'اتصلح', 'مستلم']
 };
 
+/* عقد الكتابة: الحجز بيتحدد بـ«كود الطلب»، والأعمدة المسموح تعديلها هي أعمدة الشغل بس */
+var WRITE = {
+  action: 'update',
+  idField: 'order_code',
+  fieldsField: 'fields',
+  allowed: ['الحالة', 'تاريخ المعاينة', 'نتيجة المعاينة', 'المقايسة (القطع والشغل)',
+            'سعر المقايسة', 'المبلغ المدفوع', 'ملاحظات الشغل', 'تاريخ التنفيذ', 'حالة المقايسة']
+};
+
 /* ---------- أدوات صغيرة ---------- */
 function $(s, r) { return (r || document).querySelector(s); }
 function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -51,6 +60,20 @@ function toast(msg, isErr) {
 }
 
 /* ---------- التوكن ---------- */
+/* بيقبل: كود لوحده، أو لينك فيه ?token= أو #k= */
+function parseToken(v) {
+  var s = String(v || '').trim();
+  if (!s) return '';
+  try {
+    if (/^https?:\/\//i.test(s) || s.indexOf('token=') >= 0 || s.indexOf('k=') >= 0) {
+      var q = s.split('#')[1] || s.split('?')[1] || s;
+      var m = q.match(/(?:token|k)=([^&]+)/);
+      if (m) return decodeURIComponent(m[1]);
+    }
+  } catch (e) {}
+  return s.replace(/\s+/g, '');
+}
+
 function getToken() {
   try {
     var h = location.hash || '';
@@ -383,7 +406,9 @@ function openDetail(i) {
           return '<button data-s="' + s + '" class="' + (s === b.status ? 'on' : '') + '">' + s + '</button>';
         }).join('') +
       '</div>' +
-      '<p class="hint">بيتكتب على الشيت على طول.</p>' +
+      (b.orderCode
+        ? '<p class="hint">بيتكتب على الشيت على طول.</p>'
+        : '<p class="hint" style="color:var(--warn)">الحجز ده مش من الموقع (مفيش كود طلب)، فالتعديل من الشيت مباشرة.</p>') +
     '</div>' +
 
     '<div class="sec"><h3>الشغل والفلوس</h3>' +
@@ -422,6 +447,7 @@ function openDetail(i) {
   }
   $('#fPrice').addEventListener('input', recalc);
   $('#fPaid').addEventListener('input', recalc);
+  if (!b.orderCode) { $('#saveMoney').disabled = true; }
 
   $('#saveMoney').onclick = function () {
     var patch = {
@@ -476,13 +502,19 @@ function setStatus(b, next, seg) {
    (بيتأكد من المسؤول عن السكربت — لو الـaction مختلف بيتظبط هنا وبس) */
 function savePatch(b, patch) {
   if (S.demo) return new Promise(function (res) { setTimeout(res, 250); });
-  var body = {
-    action: 'update',
-    token: S.token,
-    row: b._row,
-    order_code: b.orderCode,
-    fields: patch
-  };
+  if (!b.orderCode) {
+    return Promise.reject(new Error('الحجز ده مش من الموقع — مفيش كود طلب، فمش ممكن يتعدل من التطبيق'));
+  }
+  var fields = {};
+  Object.keys(patch).forEach(function (k) {
+    if (WRITE.allowed.indexOf(k) >= 0) fields[k] = patch[k];
+  });
+  if (!Object.keys(fields).length) return Promise.reject(new Error('مفيش حقل مسموح في التعديل'));
+
+  var body = { action: WRITE.action, token: S.token };
+  body[WRITE.idField] = b.orderCode;
+  body[WRITE.fieldsField] = fields;
+
   return fetch(CFG.ENDPOINT, {
     method: 'POST',
     mode: 'cors',
@@ -609,16 +641,30 @@ function boot() {
 
   if (!S.demo && !S.token) {
     $('#gate').hidden = false;
-    $('#gateBtn').onclick = function () {
-      var v = $('#gateInput').value.trim();
-      if (!v) { $('#gateErr').textContent = 'اكتب الكود الأول'; return; }
+    function tryEnter() {
+      var v = parseToken($('#gateInput').value);
+      if (!v) { $('#gateErr').textContent = 'الصق الكود الأول'; return; }
       try { localStorage.setItem(CFG.TOKEN_KEY, v); } catch (e) {}
       S.token = v;
       $('#gate').hidden = true;
       $('#app').hidden = false;
       refresh(true);
+    }
+    $('#gateBtn').onclick = tryEnter;
+    $('#gatePaste').onclick = function () {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function (t) {
+          $('#gateInput').value = t || '';
+          tryEnter();
+        }).catch(function () {
+          $('#gateInput').focus();
+          $('#gateErr').textContent = 'دوس مطوّل على الخانة واختار «لصق»';
+        });
+      } else {
+        $('#gateInput').focus();
+      }
     };
-    $('#gateInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#gateBtn').click(); });
+    $('#gateInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryEnter(); });
     return;
   }
 
