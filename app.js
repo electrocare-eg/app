@@ -337,7 +337,7 @@ function renderList() {
   $('#empty').hidden = list.length > 0;
   el.innerHTML = list.map(function (b, i) {
     var area = [b.city, b.village].filter(Boolean).join(' — ');
-    var money = b.remaining > 0 ? '<span style="color:var(--warn)">متبقي ' + money(b.remaining) + '</span>' : '';
+    var moneyTag = b.remaining > 0 ? '<span style="color:var(--warn)">متبقي ' + money(b.remaining) + '</span>' : '';
     return '<button class="card" data-i="' + S.bookings.indexOf(b) + '">' +
       '<div class="card-h"><span class="card-n">' + esc(b.name || 'من غير اسم') + '</span>' +
       '<span class="pill ' + (CFG.STATUSES.indexOf(b.status) >= 0 ? b.status : 'غير') + '">' + esc(b.status || 'جديد') + '</span></div>' +
@@ -345,7 +345,7 @@ function renderList() {
       (b.problem ? '<span>· <i>' + esc(String(b.problem).split('|')[0].slice(0, 40)) + '</i></span>' : '') + '</div>' +
       (area ? '<div class="card-d"><span>' + esc(area) + '</span></div>' : '') +
       '<div class="card-f"><span>' + esc(b.orderCode || b.customerCode || '—') + '</span>' +
-      '<span>' + (money || esc(whenLabel(b.when))) + '</span></div>' +
+      '<span>' + (moneyTag || esc(whenLabel(b.when))) + '</span></div>' +
       '</button>';
   }).join('');
 }
