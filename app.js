@@ -286,9 +286,16 @@ function refresh(manual) {
     render();
     if (manual) toast('اتحدّث — ' + arNum(list.length) + ' حجز');
   }).catch(function (e) {
+    var msg = e.message || 'مش قادر أوصل للسيرفر';
+    if (/unauthori|unauthorized|token/i.test(msg)) {
+      S.loading = false;
+      $('#refreshBtn').classList.remove('spin');
+      showGate('الكود مش مقبول. الصق الكود تاني، أو اطلبه من إلكتروكير.');
+      return;
+    }
     S.offline = true;
     render();
-    toast(e.message || 'مش قادر أوصل للسيرفر', true);
+    toast(msg, true);
   }).then(function () {
     S.loading = false;
     $('#refreshBtn').classList.remove('spin');
@@ -638,6 +645,32 @@ function demoData() {
 }
 
 /* ---------- الإقلاع ---------- */
+function showGate(msg) {
+  $('#app').hidden = true;
+  $('#gate').hidden = false;
+  $('#gateErr').textContent = msg || '';
+  $('#gateInput').value = '';
+  var btn = $('#gatePaste');
+  if (btn) btn.onclick = function () {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        $('#gateInput').value = t || '';
+        $('#gateBtn').click();
+      }).catch(function () { $('#gateInput').focus(); });
+    } else { $('#gateInput').focus(); }
+  };
+  $('#gateBtn').onclick = function () {
+    var v = parseToken($('#gateInput').value);
+    if (!v) { $('#gateErr').textContent = 'الصق الكود الأول'; return; }
+    try { localStorage.setItem(CFG.TOKEN_KEY, v); } catch (e) {}
+    S.token = v;
+    $('#gate').hidden = true;
+    $('#app').hidden = false;
+    refresh(true);
+  };
+  $('#gateInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#gateBtn').click(); });
+}
+
 function boot() {
   S.token = getToken();
   var params = new URLSearchParams(location.search);
