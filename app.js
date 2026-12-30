@@ -755,6 +755,28 @@ function boot() {
   });
 }
 
+/* ---------- تثبيت التطبيق على الشاشة الرئيسية ---------- */
+var deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  var bar = $('#installBar');
+  if (!bar || localStorage.getItem('ec_install_hide')) return;
+  bar.hidden = false;
+});
+document.addEventListener('DOMContentLoaded', function () {
+  var yes = $('#installYes'), no = $('#installNo');
+  if (yes) yes.onclick = function () {
+    $('#installBar').hidden = true;
+    if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt = null; }
+    else toast('من قايمة المتصفح: «إضافة إلى الشاشة الرئيسية»');
+  };
+  if (no) no.onclick = function () {
+    $('#installBar').hidden = true;
+    try { localStorage.setItem('ec_install_hide', '1'); } catch (e) {}
+  };
+});
+
 document.addEventListener('DOMContentLoaded', boot);
 
 if ('serviceWorker' in navigator) {
