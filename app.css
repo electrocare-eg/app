@@ -149,3 +149,9 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
   box-shadow:0 12px 34px rgba(0,0,0,.5);max-width:500px;margin:0 auto}
 .install-txt{font-size:13.5px;color:var(--ink);margin-bottom:9px;font-weight:600}
 .install-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ---------- شريط مفيش نت ---------- */
+.offline{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:rgba(255,107,107,.10);border:1px solid rgba(255,107,107,.30);border-radius:14px;
+  padding:10px 12px;margin-bottom:12px;font-size:13px;color:#ffd7d7}
+.offline .btn{width:auto;flex:none}
