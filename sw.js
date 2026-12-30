@@ -1,5 +1,5 @@
 /* إلكتروكير — service worker: بيخلي التطبيق يفتح من غير نت */
-var CACHE = 'ec-app-v8';
+var CACHE = 'ec-app-v9';
 var SHELL = [
   './',
   './index.html',
